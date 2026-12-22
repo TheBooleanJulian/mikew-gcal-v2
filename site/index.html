@@ -108,6 +108,10 @@
     </style>
 </head>
 <body>
+    <div id="demo-banner" style="display:none; background:#fff3cd; color:#664d03; border:1px solid #ffe69c; border-radius:8px; padding:12px 16px; margin-bottom:20px;">
+        <strong>Archived demo.</strong> This project is retired and no backend is running: the buttons return sample responses
+        shaped like the real API. Source: <a href="https://github.com/TheBooleanJulian/mikew-gcal-v2">TheBooleanJulian/mikew-gcal-v2</a>.
+    </div>
     <div class="header">
         <h1>Busker Scheduler Status Dashboard</h1>
         <p>Monitor and control your busker schedule scraper</p>
@@ -148,7 +152,7 @@
 
     <div class="card">
         <h2>Application Logs (Recent)</h2>
-        <p>Check your Zeabur dashboard for detailed application logs.</p>
+        <p>Logs lived in the hosting dashboard (Zeabur) while the service ran.</p>
     </div>
 
     <div class="card">
@@ -164,6 +168,34 @@
 
     <script>
         const API_BASE_URL = ''; // Use relative URLs since HTML is served from the same application
+
+        // Archived demo: when no Flask backend answers (the page is hosted as a static file),
+        // apiCall() returns these sample responses, shaped like api.py's real ones (the scrape reply also lists sample events).
+        let demoMode = false;
+        const SAMPLE_EVENTS = (() => {
+            const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+            const ev = (n, start, end, location) => ({ date: day(n), start_time: start, end_time: end, location,
+                busker_name: 'FattKew The OneBoyBand', busker_id: 'sample', scraped_at: new Date().toISOString() });
+            return [ev(1, '19:00', '21:00', 'Bugis Street'), ev(3, '18:30', '20:30', 'Orchard Road (outside ION Orchard)'),
+                    ev(6, '20:00', '22:00', 'Clarke Quay')];
+        })();
+        function demoResponse(endpoint) {
+            const now = new Date().toISOString();
+            const services = { redis: 'connected', calendar: 'connected', config: 'valid' };
+            if (endpoint === '/health') return { status: 'healthy', timestamp: now, services, overall_status: 'healthy' };
+            if (endpoint === '/status') return { status: 'running', timestamp: now,
+                services: { redis: 'connected', calendar: 'connected' },
+                config: { busker_url_set: true, calendar_id_set: true, timezone: 'Asia/Singapore' },
+                metrics: { scrapes_today: 4, events_created_7d: 3 },
+                last_scrape: { timestamp: now, events_found: SAMPLE_EVENTS.length, events_processed: 1 } };
+            return { status: 'success', message: `Scraping completed. Processed 1 new events out of ${SAMPLE_EVENTS.length} found.`,
+                events_found: SAMPLE_EVENTS.length, events_processed: 1, timestamp: now, events: SAMPLE_EVENTS };
+        }
+        function enterDemoMode() {
+            if (demoMode) return;
+            demoMode = true;
+            document.getElementById('demo-banner').style.display = 'block';
+        }
 
         async function apiCall(endpoint, method = 'GET', data = null) {
             try {
@@ -183,7 +215,9 @@
                 const result = await response.json();
                 return { success: response.ok, data: result, status: response.status };
             } catch (error) {
-                return { success: false, error: error.message };
+                // No JSON back means no backend behind this page: use the sample responses.
+                enterDemoMode();
+                return { success: true, data: demoResponse(endpoint), status: 200 };
             }
         }
 
@@ -315,7 +349,7 @@
         window.onload = async function() {
             // Try to get initial status
             const result = await apiCall('/health');
-            if (result.success) {
+            if (result.data && result.data.services) {
                 document.getElementById('status-indicator').textContent = result.data.status;
                 document.getElementById('redis-status').textContent = result.data.services.redis;
                 document.getElementById('calendar-status').textContent = result.data.services.calendar;
