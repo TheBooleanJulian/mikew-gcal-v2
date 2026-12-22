@@ -151,8 +151,8 @@ def manual_scrape():
 def index():
     """Serve the status dashboard page."""
     try:
-        # Read the status.html file content
-        with open('status.html', 'r', encoding='utf-8') as f:
+        # Read the dashboard page (also hosted on its own as a static demo from site/)
+        with open(os.path.join('site', 'index.html'), 'r', encoding='utf-8') as f:
             html_content = f.read()
         return render_template_string(html_content)
     except FileNotFoundError:
