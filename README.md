@@ -13,6 +13,11 @@
 
 </div>
 
+> **Archived (December 2026).** Superseded by [mikew-gcal-v3](https://github.com/TheBooleanJulian/mikew-gcal-v3). This
+> repository is read-only and the Zeabur service is gone.
+> **Demo:** [mikew-gcal-v2.thebooleanjulian.dev](https://mikew-gcal-v2.thebooleanjulian.dev). It hosts the status
+> dashboard as a static page. With no backend behind it, every button returns a sample response shaped like the real API.
+
 ---
 
 ## What it does
@@ -27,7 +32,7 @@ Scrapes a busker's profile page (JavaScript-rendered) daily at 11 PM Singapore t
 - **Daily cron scheduling** — APScheduler fires at 11 PM SGT; optional sync/reconciliation job to reconcile Redis with Google Calendar
 - **Retry logic** — exponential backoff on scraping and Google Calendar API failures
 - **Metrics tracking** — scrape count, events created, and error counts stored in Redis
-- **Status dashboard** — `status.html` web UI for monitoring state, viewing scraped data, and triggering manual operations
+- **Status dashboard** — `site/index.html` web UI for monitoring state, viewing scraped data, and triggering manual operations
 - **Flexible credentials** — service account JSON via file path (local) or `GOOGLE_CREDENTIALS_JSON` env var (Zeabur deployment)
 - **Graceful shutdown** — handles container stop signals cleanly
 
@@ -39,12 +44,21 @@ Scrapes a busker's profile page (JavaScript-rendered) daily at 11 PM Singapore t
 | Scraping | Playwright (Chromium) + BeautifulSoup fallback |
 | Storage | Redis |
 | Calendar | Google Calendar API v3 (service account) |
-| Frontend | Single-file HTML (`status.html`) |
+| Frontend | Single-file HTML (`site/index.html`, served by Flask at `/`) |
 | Hosting | Zeabur (Docker, GitHub CI/CD) |
 
 ## Screenshots
 
-_Screenshots coming soon (the `status.html` dashboard is the main visual surface)._
+The status dashboard, shown here in the archived demo with sample responses:
+
+![Status dashboard](docs/screenshots/01-dashboard.png)
+
+After **Get Status** and **Get Raw Scrape Data**:
+
+![Status and scrape output](docs/screenshots/02-status-and-scrape.png)
+
+Run the demo locally with `python -m http.server -d site`. When the API returns no JSON, the page switches to sample data.
+The sample scrape reply also lists events, which the real `/scrape` reply did not.
 
 ## Quick Start
 
@@ -92,7 +106,8 @@ mikew-gcal-v2/
 |-- sync_manager.py      # Reconciliation logic (Redis <-> Google Calendar)
 |-- config.py            # Config loading and validation
 |-- utils.py             # Logging helpers
-|-- status.html          # Status dashboard frontend
+|-- site/index.html      # Status dashboard (Flask serves it at /; also the static archive demo)
+|-- wrangler.jsonc       # Cloudflare Workers static assets for the archive demo
 |-- credentials/         # Local service account JSON (gitignored)
 |-- Dockerfile
 |-- requirements.txt
@@ -119,12 +134,14 @@ Deployed on Zeabur via Docker. Push to `main` triggers a build and deploy. Set a
 - [x] Google Calendar event creation
 - [x] APScheduler daily cron (11 PM SGT)
 - [x] Flask API with health check and manual trigger
-- [x] Status dashboard (`status.html`)
+- [x] Status dashboard (`site/index.html`)
 - [x] `GOOGLE_CREDENTIALS_JSON` support for Zeabur deployment
 - [ ] Multi-busker support
 
 ## Changelog
 
+- **2026-12-22**: Moved the dashboard to `site/index.html` and added a sample-data fallback, screenshots and the archive
+  site. The dashboard now shows service state when `/health` answers 503 too. Archived.
 - **2026-07-18** — Rewrote README with clearer structure and current feature set; switched project to dual AGPLv3 + commercial licensing
 - **2026-01-05** — Fixed Google Calendar auth on deployed container; stabilised Playwright browser detection across system and Playwright-managed installs; added Dockerfile symlinks for reliable Chromium resolution
 - **2026-01-03/04** — Added `requests`/BeautifulSoup fallback path when Playwright fails; multiple Playwright launch fallback strategies; Docker disk usage optimisation; `status.html` dashboard with manual trigger API endpoints; `GOOGLE_CREDENTIALS_JSON` support for credential-free deployment
